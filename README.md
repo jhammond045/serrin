@@ -50,6 +50,8 @@ Give each floor a unique object name, such as `living_floor`. Export a self-cont
 
 Open [the setup tool](https://declan-watts.github.io/serrin/guide.html#model) locally. Select your GLB, pick each floor, enter a room name and light entity ID, and save the resulting YAML. Paste it into the Manual card. To practise, use [this two-room model](docs/two-rooms.glb).
 
+For a home with more than one storey, put everything on each storey inside one named object and list those objects as `storeys`. The others float above and below, and a slider, scrolling or a two-finger swipe moves between them. **Floor plan** shows them all next to each other. [The guide](https://declan-watts.github.io/serrin/guide.html#model) has an example, and there is [a two-storey model](docs/two-storeys.glb) to try.
+
 The tool accepts models up to 2 MiB and embeds the file in the dashboard as `modelData`. The file stays on your machine until you install the card. Anyone with access to the configuration or its backups can recover the model. **Never put a private floor plan in the public repository or Home Assistant’s `www` directory.** Files served under `/local/` are readable without signing in.
 
 ## Develop

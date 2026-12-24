@@ -47,7 +47,7 @@ function readDocument(data: ArrayBuffer): Fields {
 
 /**
  * Accepts only a self-contained GLB: no buffer or image may point at another file, and
- * nothing may need a separately downloaded decoder. Every room mesh must be present.
+ * nothing may need a separately downloaded decoder. Every named object must be present.
  */
 export function checkModel(data: ArrayBuffer, meshes: readonly string[]): Set<string> {
   const gltf = readDocument(data);
@@ -78,6 +78,16 @@ export function checkModel(data: ArrayBuffer, meshes: readonly string[]): Set<st
   for (const duplicate of duplicates) names.delete(duplicate);
   if (!meshes.every((mesh) => names.has(mesh))) throw new Error(messages.config);
   return names;
+}
+
+/** Storeys move on their own, so one cannot be inside another. */
+export function checkStoreys(data: ArrayBuffer, storeys: readonly string[]): void {
+  const nodes = list(readDocument(data).nodes).filter(isFields);
+  const holds = (node: Fields | undefined, depth = 0): boolean => depth < 256 && list(node?.children).some((index) => {
+    const child = typeof index === 'number' ? nodes[index] : undefined;
+    return child !== undefined && (storeys.some((name) => name === child.name) || holds(child, depth + 1));
+  });
+  if (nodes.some((node) => storeys.some((name) => name === node.name) && holds(node))) throw new Error(messages.config);
 }
 
 export type Fetcher = (url: string, init: RequestInit) => Promise<Response>;
@@ -127,8 +137,11 @@ export function decodeModel(base64: string, meshes: readonly string[]): ArrayBuf
 export async function openModel(
   config: CardConfig, origin: string, signal: AbortSignal,
 ): Promise<ArrayBuffer | undefined> {
-  const meshes = config.rooms.map((room) => room.mesh);
-  if (config.modelData !== undefined) return decodeModel(config.modelData, meshes);
-  if (config.model !== undefined) return loadModel(config.model, meshes, origin, signal);
-  return undefined;
+  const storeys = (config.storeys ?? []).map((storey) => storey.mesh);
+  const meshes = [...config.rooms.map((room) => room.mesh), ...storeys];
+  let data: ArrayBuffer | undefined;
+  if (config.modelData !== undefined) data = decodeModel(config.modelData, meshes);
+  else if (config.model !== undefined) data = await loadModel(config.model, meshes, origin, signal);
+  if (data && storeys.length) checkStoreys(data, storeys);
+  return data;
 }

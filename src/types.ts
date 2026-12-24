@@ -5,6 +5,19 @@ export interface Room {
   light: boolean;
   brightness: number;
 }
+/** Part of an owner's model shown on its own. `mesh` names the object that holds all of it. */
+export interface Storey {
+  id: string;
+  name: string;
+  mesh: string;
+}
+/** Where the home is among its storeys: `part` of the way between two. `id` is the one on show. */
+export interface StoreyMove {
+  id: string;
+  from: string;
+  to: string;
+  part: number;
+}
 export type ClimateMode = 'heat' | 'cool' | 'fan_only' | 'dry' | 'auto' | 'heat_cool' | 'off';
 export interface State {
   unavailable?: string[];
@@ -42,6 +55,10 @@ export interface Stage {
   zoom(factor: number): void;
   fit(): void;
   plan(enabled: boolean): void;
+  /** Shows one storey of a model that has them. */
+  storey(id: string): void;
+  /** Holds the home between two storeys until one is chosen. */
+  hold(from: string, to: string, part: number): void;
   dispose(): void;
 }
 export type RoomTap = (id: string, hold: boolean) => void;

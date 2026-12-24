@@ -1,4 +1,4 @@
-import { exampleModel } from './example';
+import { exampleModel, exampleStoreys } from './example';
 import { lighting } from './lighting';
 import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
@@ -38,6 +38,7 @@ for (const [entry, destination] of [
 await Bun.write(dist+'/third-party.txt',credits);
 await Bun.write(root+'/ui.css', css);
 await Bun.write('docs/two-rooms.glb', exampleModel());
+await Bun.write('docs/two-storeys.glb', exampleStoreys());
 
 // Browsers can block a sibling VTT file when the site is opened from disk.
 const player = await Bun.file('docs/site.js').text();

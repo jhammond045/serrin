@@ -110,6 +110,39 @@ describe('config', () => {
   });
 });
 
+describe('storeys', () => {
+  const rooms = [{ id: 'attic', light: 'light.example_attic' }];
+  const model = '/local/home.glb';
+
+  test('are optional and default like rooms do', () => {
+    expect(parseConfig({ rooms, model }).storeys).toBeUndefined();
+    expect(parseConfig({ rooms, model, storeys: [] }).storeys).toBeUndefined();
+    expect(parseConfig({ rooms, model, storeys: [{ id: 'upper' }, { id: 'ground', name: ' Ground ', mesh: 'level_0' }] }).storeys)
+      .toEqual([{ id: 'upper', name: 'upper', mesh: 'upper' }, { id: 'ground', name: 'Ground', mesh: 'level_0' }]);
+  });
+
+  test('reject malformed values and the built-in house', () => {
+    const storey = { id: 'upper' };
+    for (const storeys of [
+      {}, 'upper', ['upper'], [{}], [{ id: 'a b' }], [{ ...storey, name: ' ' }], [{ ...storey, mesh: 7 }],
+      [{ ...storey, light: 'light.example_attic' }], [storey, storey], [storey, { id: 'top', mesh: 'upper' }],
+      Array.from({ length: 13 }, (_, index) => ({ id: `s${index}` })),
+    ]) expect(() => parseConfig({ rooms, model, storeys })).toThrow(messages.config);
+    expect(() => parseConfig({ rooms: base.rooms, storeys: [storey] })).toThrow(messages.config);
+  });
+
+  test('must be in the model, apart from one another', async () => {
+    const { signal } = new AbortController();
+    const nodes = [{ name: 'attic' }, { name: 'upper', children: [0] }, { children: [1] }, { name: 'all', children: [2] }, { name: 'ground' }];
+    const modelData = Buffer.from(glb({ nodes })).toString('base64');
+    const open = (...ids: string[]) => openModel(parseConfig({ rooms, storeys: ids.map((id) => ({ id })), modelData }), origin, signal);
+    expect((await open('upper', 'ground'))?.byteLength).toBeGreaterThan(20);
+    expect(open('cellar')).rejects.toThrow(messages.config);
+    // One inside the other.
+    expect(open('upper', 'all')).rejects.toThrow(messages.config);
+  });
+});
+
 describe('state', () => {
   test('maps entities into UI units', () => {
     const { state } = new Bridge(parseConfig(base), home().hass);

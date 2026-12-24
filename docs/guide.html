@@ -47,6 +47,8 @@ rooms:
       <form id="mapping" hidden autocomplete="off">
         <div id="rows"></div>
         <button class="text-link" type="button" id="add">+ Add room</button>
+        <div id="storeys"></div>
+        <button class="text-link" type="button" id="add-storey">+ Add storey</button>
         <button class="pill primary" type="submit">Save card YAML ↓</button>
       </form>
       <template id="room"><fieldset>
@@ -56,8 +58,25 @@ rooms:
         <label>Light entity<input required class="entity" pattern="light[.][a-z0-9_]+" placeholder="light.example_kitchen"></label>
         <button type="button" class="remove">Remove room</button>
       </fieldset></template>
+      <template id="storey"><fieldset>
+        <legend>Storey</legend>
+        <label>Storey object<select required></select></label>
+        <label>Storey name<input required class="name" maxlength="80" placeholder="Upstairs"></label>
+        <button type="button" class="remove">Remove storey</button>
+      </fieldset></template>
     </div>
     <p>Paste the saved YAML into the Manual card. The encoded <code>modelData</code> travels with the dashboard. Anyone who can read the dashboard configuration can recover the model. Reduce texture sizes if the dashboard is too large to save.</p>
+    <details><summary>How do I show a home with more than one storey?</summary>
+      <p>Put everything on each storey inside one named object: its floors, walls and furniture. In Blender, parent them to an empty. Leave ceilings off. Then list those objects as <code>storeys</code>, or choose <strong>Add storey</strong> in the tool above.</p>
+      <pre><code>storeys:
+  - id: ground
+    name: Downstairs
+  - id: upper
+    name: Upstairs</code></pre>
+      <p>The storeys above and below float at the edge of the view, slightly blurred. To move between them, use the switch in the top bar, scroll, swipe up or down with two fingers or tap a floating storey. You can hold the switch or a swipe part of the way. Let go and it settles on the nearest storey. Pinch to zoom, or hold Ctrl or ⌘ while you scroll. <strong>Floor plan</strong> shows every storey next to each other.</p>
+      <p>The switch follows the order of your list, and the first storey is shown first. Serrin works out which storey is above which from the model, so give each its real height. Each storey’s <code>mesh</code> is the name of its object and defaults to the ID. Serrin finds the rooms on a storey by looking for their floor objects inside it. Anything outside every storey stays where it is. One storey can’t be inside another, and a card supports up to 12.</p>
+      <p>The room list, light count and scenes still cover the whole home. To practise, <a href="two-storeys.glb" download>download a tiny two-storey GLB</a>. Its storeys are named <code>ground</code> and <code>upper</code>.</p>
+    </details>
     <details><summary>How do I map an existing or larger model?</summary>
       <p>Each room’s <code>mesh</code> is the name of the floor object in the GLB. It defaults to the room ID. Names are case-sensitive. A card supports up to 64 rooms. For a larger private file, simplify the model before embedding it.</p>
       <p><strong>Public models only.</strong> Home Assistant serves files under <code>www</code> without authentication. If you intend the model to be public, you can put it there and use <code>model</code> instead of <code>modelData</code>. The card accepts same-origin GLB files up to 64 MiB under <code>/local/</code>.</p>

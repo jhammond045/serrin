@@ -35,8 +35,17 @@ const familyDomains = {
 
 export type FamilyConfig = Readonly<Partial<Record<FamilyTab, string>>>;
 
+/** One level of an owner's model. The rooms inside `mesh` are on it. */
+export interface StoreyConfig {
+  readonly id: string;
+  readonly name: string;
+  readonly mesh: string;
+}
+
 export interface CardConfig {
   readonly rooms: readonly RoomConfig[];
+  /** In the order of the switch. The first is shown first. Needs a custom model. */
+  readonly storeys?: readonly StoreyConfig[];
   readonly devices: DeviceConfig;
   /** Left out unless at least one source is named. */
   readonly family?: FamilyConfig;
@@ -51,7 +60,9 @@ export interface CardConfig {
 export const defaultRooms = ['living', 'kitchen', 'bedroom', 'studio', 'bath'] as const;
 
 const MAX_ROOMS = 64;
+const MAX_STOREYS = 12;
 const roomKeys = new Set(['id', 'name', 'mesh', 'light']);
+const storeyKeys = new Set(['id', 'name', 'mesh']);
 /** Also the characters three.js leaves alone in node names, so names survive loading. */
 const slug = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
 const entityId = /^([a-z0-9_]+)\.[a-z0-9_]+$/;
@@ -70,23 +81,48 @@ function isEntity(value: unknown, domains: readonly string[]): value is string {
   return domain !== undefined && domains.includes(domain);
 }
 
-function parseRoom(value: unknown, customModel: boolean): RoomConfig {
-  if (!isFields(value)) throw new Error(messages.rooms);
-  const { id, light } = value;
-  if (id === undefined || light === undefined) throw new Error(messages.rooms);
+/** The id, name and model object that rooms and storeys share. The last two default to the id. */
+function parseNamed(value: Fields, keys: ReadonlySet<string>): StoreyConfig {
+  const { id } = value;
   const name = value.name ?? id;
   const mesh = value.mesh ?? id;
   if (
-    !Object.keys(value).every((key) => roomKeys.has(key)) ||
+    !Object.keys(value).every((key) => keys.has(key)) ||
     typeof id !== 'string' || !slug.test(id) ||
     typeof mesh !== 'string' || !slug.test(mesh) ||
-    typeof name !== 'string' || !name.trim() || name.length > 80 ||
-    !isEntity(light, ['light'])
+    typeof name !== 'string' || !name.trim() || name.length > 80
   ) throw new Error(messages.config);
+  return { id, name: name.trim(), mesh };
+}
+
+/** Two entries cannot share an id or a model object. */
+function checkUnique(entries: readonly StoreyConfig[]): void {
+  for (const key of ['id', 'mesh'] as const) {
+    if (new Set(entries.map((entry) => entry[key])).size !== entries.length) throw new Error(messages.config);
+  }
+}
+
+function parseRoom(value: unknown, customModel: boolean): RoomConfig {
+  if (!isFields(value)) throw new Error(messages.rooms);
+  const { light } = value;
+  if (value.id === undefined || light === undefined) throw new Error(messages.rooms);
+  const { id, name, mesh } = parseNamed(value, roomKeys);
+  if (!isEntity(light, ['light'])) throw new Error(messages.config);
   if (!customModel && (mesh !== id || !defaultRooms.some((room) => room === id))) {
     throw new Error(messages.config);
   }
-  return { id, name: name.trim(), mesh, light };
+  return { id, name, mesh, light };
+}
+
+function parseStoreys(value: unknown, customModel: boolean): readonly StoreyConfig[] | undefined {
+  if (value === undefined || value === null) return undefined;
+  if (!customModel || !Array.isArray(value) || value.length > MAX_STOREYS) throw new Error(messages.config);
+  const storeys = value.map((storey: unknown) => {
+    if (!isFields(storey)) throw new Error(messages.config);
+    return parseNamed(storey, storeyKeys);
+  });
+  checkUnique(storeys);
+  return storeys.length ? storeys : undefined;
 }
 
 function parseDevices(value: unknown): DeviceConfig {
@@ -129,11 +165,10 @@ export function parseConfig(value: unknown): CardConfig {
   if (value.rooms.length > MAX_ROOMS) throw new Error(messages.config);
   const customModel = model !== undefined || modelData !== undefined;
   const rooms = value.rooms.map((room: unknown) => parseRoom(room, customModel));
-  for (const key of ['id', 'mesh'] as const) {
-    if (new Set(rooms.map((room) => room[key])).size !== rooms.length) throw new Error(messages.config);
-  }
+  checkUnique(rooms);
   return {
-    rooms, devices: parseDevices(value.devices), family: parseFamily(value.family), model, modelData, height,
+    rooms, storeys: parseStoreys(value.storeys, customModel), devices: parseDevices(value.devices),
+    family: parseFamily(value.family), model, modelData, height,
   };
 }
 

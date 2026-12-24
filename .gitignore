@@ -8,3 +8,4 @@ out/
 *.gltf
 *.private.yaml
 !docs/two-rooms.glb
+!docs/two-storeys.glb

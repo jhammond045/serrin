@@ -163,6 +163,7 @@ body:has(> #app > .serrin[data-time='night']) {
 .camera,
 .bar .segmented,
 .view-bar .segmented,
+.storeys,
 .serrin .dock-button,
 .serrin .bar .button.quiet {
   border: 1px solid var(--edge-light);
@@ -559,6 +560,70 @@ body:has(> #app > .serrin[data-time='night']) {
   text-align: center;
   text-wrap: balance;
   pointer-events: none;
+}
+
+/* One button per storey, in the top bar. Long lists scroll. */
+
+.serrin .bar .storeys {
+  position: relative;
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-inline: auto;
+  overflow: auto hidden;
+  background: var(--solid);
+  scrollbar-width: none;
+  touch-action: pan-x;
+  user-select: none;
+  transition: opacity 0.25s;
+}
+
+.serrin .bar .storeys[data-rest] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.storeys:not([hidden]) ~ .bar-end {
+  margin-left: 0;
+}
+
+/* The hint is longer with storeys, so it wraps before it reaches the toolbar. */
+.bar:has(.storeys:not([hidden])) ~ .stage-area .hint {
+  max-width: calc(100% - 420px);
+}
+
+.serrin .storeys button {
+  position: relative;
+  flex: none;
+  background: none;
+  transition: color 0.2s;
+}
+
+.serrin .storeys button[data-near] {
+  color: var(--text);
+}
+
+/* Follows the home as it moves, so it has no transition of its own. */
+.storey-thumb {
+  position: absolute;
+  left: 0;
+  height: 38px;
+  border-radius: 19px;
+  background: var(--raised);
+  will-change: transform;
+}
+
+.storey-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.storeys .word {
+  max-width: 16ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* Dock: round buttons, with a name on the one in use */
@@ -1369,6 +1434,10 @@ body:has(> #app > .serrin[data-time='night']) {
     max-width: calc(100% - 32px);
   }
 
+  .bar:has(.storeys:not([hidden])) ~ .stage-area .hint {
+    max-width: calc(100% - 32px);
+  }
+
   /* A tall imported model needs the space between the hint and the toolbar. */
   .stage-custom {
     inset-block: min(30px, 12%) min(54px, 24%);
@@ -1414,6 +1483,25 @@ body:has(> #app > .serrin[data-time='night']) {
 
   .view-bar {
     gap: 6px;
+  }
+
+  /* The switch takes the place of the name. */
+  .bar:has(.storeys:not([hidden])) {
+    gap: 6px;
+  }
+
+  .bar:has(.storeys:not([hidden])) .brand-name {
+    display: none;
+  }
+
+  .bar:has(.storeys:not([hidden])) .bar-end {
+    gap: 6px;
+  }
+
+  .serrin .storeys button {
+    min-width: 0;
+    padding: 0 10px;
+    font-size: 13px;
   }
 
   .serrin .view-bar .segmented button {
