@@ -2,18 +2,20 @@ import { Box, CalendarDays, House, Map as MapIcon, Maximize, Moon, RotateCcw, Ro
 import type { Family } from './family';
 import { familyPanel } from './ui/family';
 import { createStage } from './scene';
-import type { Command, Stage, State } from './types';
+import type { Command, Stage, State, Storey, StoreyMove } from './types';
 import { available, deviceKeys, reading, type DeviceKey } from './ui/availability';
 import { button, h, holdable, icon, kilowatts, segmented, text, type Icon } from './ui/dom';
 import { panels, sceneButton, type Panel, type PanelId, type View } from './ui/panels';
 import { findRoom, level, reachable, roomDialog, roomIcon, switchRoom, type Context, type Sync } from './ui/room';
 import { scenes } from './ui/scenes';
+import { storeySwitch } from './ui/storeys';
 
 export interface MountOptions {
   demo: boolean;
   family?: Family;
   reset: () => void;
   model?: ArrayBuffer;
+  storeys?: readonly Storey[];
 }
 
 export interface Mounted {
@@ -73,6 +75,11 @@ export function mount(
       render();
     },
   );
+  const { storeys = [] } = options;
+  const storey = storeySwitch(storeys, {
+    pick: (id) => stage?.storey(id),
+    hold: (from, to, part) => stage?.hold(from, to, part),
+  });
   const family = options.family;
   const familyButton = family && button(
     { class: 'button quiet', title: 'Family', 'aria-label': 'Family', 'aria-expanded': 'false',
@@ -84,6 +91,7 @@ export function mount(
     { class: 'bar' },
     brand,
     demo && h('span', { class: 'demo-tag' }, 'Interactive demo'),
+    storey.el,
     h(
       'div',
       { class: 'bar-end' },
@@ -103,7 +111,14 @@ export function mount(
 
   // Stage
   const stageHost = h('div', { class: options.model ? 'stage stage-custom' : 'stage' });
-  const hint = h('p', { class: 'hint' }, 'Tap a room to switch its lights. Hold for brightness.');
+  const travelHint = h('span', { hidden: storeys.length < 2 }, ' Scroll or swipe with two fingers to change storey.');
+  const hint = h('p', { class: 'hint' }, 'Tap a room to switch its lights. Hold for brightness.', travelHint);
+  /** A floor plan shows every storey, so there is nothing to switch. */
+  const setPlan = (on: boolean): void => {
+    view.set(on ? 'plan' : '3d');
+    storey.rest(on);
+    travelHint.hidden = on || storeys.length < 2;
+  };
   const view = segmented(
     'view',
     '3D, Floor plan',
@@ -112,15 +127,17 @@ export function mount(
       { value: 'plan', label: 'Floor plan', icon: MapIcon },
     ],
     (value) => {
-      view.set(value);
+      setPlan(value === 'plan');
       stage?.plan(value === 'plan');
     },
   );
   view.set('3d');
   stageHost.addEventListener('floorplan', () => {
-    view.set('plan');
+    setPlan(true);
     view.el.hidden = true;
   });
+  // Scrolling and swiping over the home move it too.
+  stageHost.addEventListener('storey', (event) => storey.set((event as CustomEvent<StoreyMove>).detail));
   const camera = (id: string, label: string, glyph: Icon, run: (stage: Stage) => void): HTMLButtonElement =>
     button({ class: 'icon-button', 'aria-label': label, title: label, 'data-view-act': id }, () => stage && run(stage), icon(glyph));
   const viewBar = h(
@@ -301,7 +318,7 @@ export function mount(
     night = initial.night;
     dialog.close();
     show(null);
-    view.set('3d');
+    setPlan(false);
     render();
     stage?.plan(false);
     stage?.fit();
@@ -324,12 +341,14 @@ export function mount(
         else switchRoom(ctx, id);
       },
       options.model,
+      storeys,
     );
   } catch (error) {
     // Every control still works without WebGL, so the panel stays usable.
     console.error(error);
     stageHost.replaceChildren();
     viewBar.hidden = true;
+    storey.el.hidden = true;
     hint.hidden = true;
     app.toggleAttribute('data-no-stage', true);
   }

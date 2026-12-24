@@ -14,6 +14,8 @@ export const css = /* css */ `
 .room-pin{position:absolute;left:0;top:0;display:flex;align-items:center;pointer-events:auto;will-change:transform;touch-action:inherit;opacity:0;transition:opacity .4s ease}
 .stage-root.is-ready .room-pin,.stage-root.is-plan .room-pin{opacity:1}
 .stage-root .room-pin[hidden]{display:none}
+.stage-root .room-pin.is-away{opacity:0;visibility:hidden;transition:opacity .18s ease,visibility .18s}
+.stage-root.is-stack canvas{-webkit-mask:linear-gradient(90deg,transparent,#000 10px calc(100% - 10px),transparent),linear-gradient(transparent,#000 72px calc(100% - 72px),transparent);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,transparent,#000 10px calc(100% - 10px),transparent),linear-gradient(transparent,#000 72px calc(100% - 72px),transparent);mask-composite:intersect}
 .room-pin button{all:unset;box-sizing:border-box;cursor:pointer;touch-action:inherit}
 .room-pin .pin-main{position:relative;display:flex;align-items:center;gap:7px;min-height:30px;padding:4px 11px 4px 5px;border-radius:15px;background:var(--pin);color:var(--ink);box-shadow:0 0 0 1px var(--ring),0 3px 10px rgba(17,22,20,.13);white-space:nowrap;font-size:12.5px;line-height:1.15;font-weight:600;transition:background-color .25s,color .25s,box-shadow .25s,scale .16s}
 .room-pin .pin-main::before{content:"";position:absolute;inset:-7px}
@@ -36,7 +38,11 @@ export const css = /* css */ `
 .stage-root.is-narrow .pin-main{gap:6px;padding-right:10px;font-size:12px}
 .stage-root .pin-text{display:flex;gap:6px}
 .stage-root.is-narrow .pin-main:not(:disabled) .pin-state{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.storey-name{position:absolute;left:0;top:0;z-index:1;padding-bottom:5px;color:var(--quiet);font-size:13px;font-weight:650;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .15s}
+.stage-root.is-plan .storey-name{color:#fff4df}
+.storey-name.is-on{opacity:1;transition:opacity .4s ease .25s}
 .stage-note{position:absolute;z-index:4;left:50%;top:10px;translate:-50% 0;width:max-content;max-width:calc(100% - 24px);box-sizing:border-box;padding:9px 15px;border-radius:14px;background:var(--pin);color:var(--ink);font-size:13px;font-weight:600;line-height:1.35;text-align:center;pointer-events:none;box-shadow:0 0 0 1px var(--ring),0 4px 14px rgba(17,22,20,.12)}
+.stage-root.is-plan:has(.storey-name.is-on) .stage-note{top:auto;bottom:54px}
 .stage-note[data-kind=error]{background:#a33d1e;color:#fff}
 @media (prefers-reduced-motion:reduce){.stage-root canvas,.room-pin,.room-pin *{transition:none}}
 `;

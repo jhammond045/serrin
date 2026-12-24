@@ -1,5 +1,5 @@
 import type { Family } from '../family';
-import type { Command, State } from '../types';
+import type { Command, State, Storey } from '../types';
 
 export interface Mounted {
   update(state: State): void;
@@ -7,6 +7,7 @@ export interface Mounted {
 }
 export type MountInFrame = (
   initial: State, send: (command: Command) => void, reset: () => void, model?: ArrayBuffer, family?: Family,
+  storeys?: readonly Storey[],
 ) => Mounted;
 
 const READY = 'serrin-ready';

@@ -60,6 +60,7 @@ docs/prepare.js
 docs/site.css
 docs/site.js
 docs/two-rooms.glb
+docs/two-storeys.glb
 package.json
 src/bridge.ts
 src/bridge/assets.d.ts
@@ -82,6 +83,7 @@ src/scene.ts
 src/scene/baker.ts
 src/scene/camera.ts
 src/scene/gestures.ts
+src/scene/haze.ts
 src/scene/home.ts
 src/scene/house.ts
 src/scene/kit.ts
@@ -90,7 +92,9 @@ src/scene/pins.ts
 src/scene/plan.ts
 src/scene/rand.ts
 src/scene/shaders.ts
+src/scene/storeys.ts
 src/scene/styles.ts
+src/scene/swipe.ts
 src/scene/textures.ts
 src/scene/vent.ts
 src/scene/view.ts
@@ -109,12 +113,14 @@ src/ui/panels.ts
 src/ui/room.ts
 src/ui/scenes.ts
 src/ui/sleeve.ts
+src/ui/storeys.ts
 tests/bridge.test.ts
 tests/family-bridge.test.ts
 tests/family.test.ts
 tests/privacy.test.ts
 tests/scenes.test.ts
 tests/simulator.test.ts
+tests/storeys.test.ts
 tools/build.ts
 tools/example.ts
 tools/lighting.ts

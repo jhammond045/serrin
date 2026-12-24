@@ -13,7 +13,7 @@ export class Rig {
   private readonly shift = new Vector2(); private readonly goalShift = new Vector2(); private dist = 40; private goalDist = 40;
   private before: { az: number; el: number } | null = null;
   private width = 1; private height = 1;
-  private touched = false;
+  private touched = false; private fill = 1;
   insets: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
   private readonly right = new Vector3(); private readonly up = new Vector3(); private readonly back = new Vector3();
 
@@ -34,6 +34,12 @@ export class Rig {
   private home(): void { const tall = this.width / this.height < 0.9; this.goalAz = this.nearest(tall ? 1.22 : 0.66); this.goalEl = tall ? 0.94 : 0.76; }
   private nearest(a: number): number { return a + Math.round((this.az - a) / (2 * Math.PI)) * 2 * Math.PI; }
 
+  /** Frames the view again from the same angle, gliding over from where its centre was. */
+  reframe(from: Vector3): void { this.pan.add(from).sub(this.view.centre); this.goalSize = 1; this.goalPan.set(0, 0, 0); this.frame(); }
+  /** How far up and down something has to move to be mostly out of frame. */
+  get reach(): { up: number; down: number } {
+    const el = Math.min(0.95, Math.max(0.5, this.el)), f = Math.tan(FOV * Math.PI / 360), up = (0.6 + 0.42 * this.fill) * f, down = (0.72 + 0.42 * this.fill) * f, c = Math.cos(el), s = Math.sin(el); return { up: this.dist * up / (c + up * s), down: this.dist * down / (c - down * s) };
+  }
   fit(): void { this.touched = false; this.goalSize = 1; this.goalPan.set(0, 0, 0); if (this.before) this.goalAz = this.nearest(0); else this.home(); this.frame(); }
   rotate(radians: number): void { this.touched = true; this.goalAz += radians; this.frame(); }
   orbit(dx: number, dy: number): void {
@@ -70,23 +76,23 @@ export class Rig {
     const i = this.insets, w = this.width, h = this.height, pad = Math.min(w, h) * 0.035, ty = Math.tan(FOV * Math.PI / 360), tx = ty * w / h;
     const left = -1 + 2 * (i.left + pad) / w, right = 1 - 2 * (i.right + pad) / w, low = -1 + 2 * (i.bottom + pad) / h, high = 1 - 2 * (i.top + pad) / h;
     const p = this.view.outline.map((q) => { const d = q.clone().sub(this.view.centre); return [d.dot(this.right), d.dot(this.up), d.dot(this.back)] as const; });
-    let dist = 40, ox = 0, oy = 0;
+    let dist = 40, ox = 0, oy = 0, fill = 1;
     for (let n = 0; n < 14; n++) {
       let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
       for (const [x, y, z] of p) { const s = 1 / Math.max(1, dist - z); const u = (x - ox) * s / tx, v = (y - oy) * s / ty; x0 = Math.min(x0, u); x1 = Math.max(x1, u); y0 = Math.min(y0, v); y1 = Math.max(y1, v); }
       const k = Math.max((x1 - x0) / Math.max(0.1, right - left), (y1 - y0) / Math.max(0.1, high - low));
-      ox += ((x0 + x1) / 2 - (left + right) / 2 * k) * dist * tx * 0.9; oy += ((y0 + y1) / 2 - (low + high) / 2 * k) * dist * ty * 0.9; dist *= 1 + (k - 1) * 0.95;
+      fill = (y1 - y0) / 2; ox += ((x0 + x1) / 2 - (left + right) / 2 * k) * dist * tx * 0.9; oy += ((y0 + y1) / 2 - (low + high) / 2 * k) * dist * ty * 0.9; dist *= 1 + (k - 1) * 0.95;
     }
-    this.goalDist = dist; this.goalShift.set(ox, oy);
+    this.fill = fill; this.goalDist = dist; this.goalShift.set(ox, oy);
   }
 
   /** Eases towards the goal. Returns true while moving. */
   tick(dt: number, still: boolean): boolean {
     if (still) this.jump();
     const r = 9;
-    const next = [ease(this.az, this.goalAz, dt, r), ease(this.el, this.goalEl, dt, r), ease(this.size, this.goalSize, dt, 11), ease(this.dist, this.goalDist, dt, r), ease(this.shift.x, this.goalShift.x, dt, r), ease(this.shift.y, this.goalShift.y, dt, r), ease(this.pan.x, this.goalPan.x, dt, 11), ease(this.pan.z, this.goalPan.z, dt, 11)] as const;
-    const was = [this.az, this.el, this.size, this.dist, this.shift.x, this.shift.y, this.pan.x, this.pan.z]; const moving = next.some((v, i) => v !== was[i]);
-    [this.az, this.el, this.size, this.dist, this.shift.x, this.shift.y, this.pan.x, this.pan.z] = next; this.place(); return moving;
+    const next = [ease(this.az, this.goalAz, dt, r), ease(this.el, this.goalEl, dt, r), ease(this.size, this.goalSize, dt, 11), ease(this.dist, this.goalDist, dt, r), ease(this.shift.x, this.goalShift.x, dt, r), ease(this.shift.y, this.goalShift.y, dt, r), ease(this.pan.x, this.goalPan.x, dt, 11), ease(this.pan.z, this.goalPan.z, dt, 11), ease(this.pan.y, this.goalPan.y, dt, 7)] as const;
+    const was = [this.az, this.el, this.size, this.dist, this.shift.x, this.shift.y, this.pan.x, this.pan.z, this.pan.y]; const moving = next.some((v, i) => v !== was[i]);
+    [this.az, this.el, this.size, this.dist, this.shift.x, this.shift.y, this.pan.x, this.pan.z, this.pan.y] = next; this.place(); return moving;
   }
   jump(): void { this.az = this.goalAz; this.el = this.goalEl; this.size = this.goalSize; this.dist = this.goalDist; this.shift.copy(this.goalShift); this.pan.copy(this.goalPan); this.place(); }
 

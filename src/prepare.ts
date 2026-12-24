@@ -7,15 +7,18 @@ const form = document.querySelector<HTMLFormElement>('#mapping')!;
 const rows = document.querySelector<HTMLElement>('#rows')!;
 const add = document.querySelector<HTMLButtonElement>('#add')!;
 const template = document.querySelector<HTMLTemplateElement>('#room')!;
+const storeyRows = document.querySelector<HTMLElement>('#storeys')!;
+const addStorey = document.querySelector<HTMLButtonElement>('#add-storey')!;
+const storeyTemplate = document.querySelector<HTMLTemplateElement>('#storey')!;
 let names: string[] = [];
 let modelData = '';
 
-function addRoom() {
+function addRow(rows: HTMLElement, template: HTMLTemplateElement) {
   const row = template.content.firstElementChild!.cloneNode(true) as HTMLElement;
-  const floors = row.querySelector('select')!;
-  for (const name of names) floors.add(new Option(name, name));
-  const used = new Set(Array.from(rows.querySelectorAll('select'), select => select.value));
-  floors.value = names.find(name => !used.has(name)) ?? '';
+  const objects = row.querySelector('select')!;
+  for (const name of names) objects.add(new Option(name, name));
+  const used = new Set(Array.from(form.querySelectorAll('select'), select => select.value));
+  objects.value = names.find(name => !used.has(name)) ?? '';
   row.querySelector('button')!.onclick = () => {
     row.remove();
     updateRows();
@@ -27,13 +30,16 @@ function addRoom() {
 function updateRows() {
   for (const button of rows.querySelectorAll('button')) button.disabled = rows.childElementCount <= 1;
   add.disabled = rows.childElementCount >= Math.min(64, names.length);
+  addStorey.disabled = storeyRows.childElementCount >= Math.min(12, names.length);
 }
 
-add.onclick = addRoom;
+add.onclick = () => addRow(rows, template);
+addStorey.onclick = () => addRow(storeyRows, storeyTemplate);
 input.onchange = async () => {
   const file = input.files?.[0];
   form.hidden = true;
   rows.replaceChildren();
+  storeyRows.replaceChildren();
   modelData = '';
   status.textContent = '';
   if (!file) return;
@@ -55,7 +61,7 @@ input.onchange = async () => {
     for (let offset = 0; offset < bytes.length; offset += 16384)
       chunks.push(String.fromCharCode(...bytes.subarray(offset, offset + 16384)));
     modelData = btoa(chunks.join(''));
-    addRoom();
+    addRow(rows, template);
     form.hidden = false;
     status.textContent = 'Choose the floor object for each room you want to control.';
   } catch {
@@ -70,15 +76,23 @@ form.onsubmit = event => {
     name: row.querySelector<HTMLInputElement>('.name')!.value.trim(),
     light: row.querySelector<HTMLInputElement>('.entity')!.value.trim(),
   }));
+  const storeys = Array.from(storeyRows.children, row => ({
+    id: row.querySelector('select')!.value,
+    name: row.querySelector<HTMLInputElement>('.name')!.value.trim(),
+  }));
   try {
-    parseConfig({ rooms, modelData });
+    parseConfig({ rooms, storeys, modelData });
   } catch {
-    status.textContent = 'Use each floor once. Check the room names and light entity IDs.';
+    status.textContent = 'Use each floor and storey once. Check the names and light entity IDs.';
     return;
   }
   const yaml = ['type: custom:serrin-card', 'rooms:'];
   for (const room of rooms) {
     yaml.push('  - id: ' + JSON.stringify(room.id), '    name: ' + JSON.stringify(room.name), '    light: ' + room.light);
+  }
+  if (storeys.length) yaml.push('storeys:');
+  for (const storey of storeys) {
+    yaml.push('  - id: ' + JSON.stringify(storey.id), '    name: ' + JSON.stringify(storey.name));
   }
   yaml.push('modelData: ' + modelData, '');
   const link = document.createElement('a');

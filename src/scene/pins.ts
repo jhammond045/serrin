@@ -42,15 +42,18 @@ export class Pins {
     for (const p of this.pins.values()) { p.w = p.main.offsetWidth; p.h = p.main.offsetHeight; }
   }
 
-  /** Sits each label on its room, then nudges any that touch. Rooms with no place line up along the bottom. */
-  layout(width: number, height: number, place: (id: string) => { x: number; y: number } | null): void {
+  /**
+   * Sits each label on its room, then nudges any that touch. Rooms with no place line up along the
+   * bottom. Rooms that are `away`, on another storey, get no label.
+   */
+  layout(width: number, height: number, place: (id: string) => { x: number; y: number } | 'away' | null): void {
     const live: Pin[] = [], loose: Pin[] = [], gap = 5;
     height = Math.min(height, this.layerHeight || height);
     for (const [id, p] of this.pins) {
       const at = place(id);
       // Off-screen rooms are still in the room list. Keep their labels out of the way until they return.
-      const outside = at && (at.x < 0 || at.x > width || at.y < 0 || at.y > height);
-      p.root.style.visibility = outside ? 'hidden' : '';
+      const outside = at === 'away' || at && (at.x < 0 || at.x > width || at.y < 0 || at.y > height);
+      p.root.classList.toggle('is-away', at === 'away'); p.root.style.visibility = outside && at !== 'away' ? 'hidden' : '';
       if (outside) continue;
       if (at) { p.x = at.x; p.y = at.y; live.push(p); } else loose.push(p);
     }

@@ -41,7 +41,7 @@ function inlineAssets(text: string): string {
 }
 
 /** Runs inside the iframe, so `document` and `ArrayBuffer` here are the iframe's own. */
-const mountInFrame: MountInFrame = (initial, send, reset, model, family) => {
+const mountInFrame: MountInFrame = (initial, send, reset, model, family, storeys) => {
   const host = document.querySelector<HTMLElement>('#app');
   if (!host) throw new Error('Frame host missing');
   const style = document.createElement('style');
@@ -53,7 +53,7 @@ const mountInFrame: MountInFrame = (initial, send, reset, model, family) => {
     local = new ArrayBuffer(model.byteLength);
     new Uint8Array(local).set(new Uint8Array(model));
   }
-  return mount(host, initial, send, { demo: false, reset, model: local, family });
+  return mount(host, initial, send, { demo: false, reset, model: local, family, storeys });
 };
 
 function defineCard(): void {
@@ -148,6 +148,7 @@ function defineCard(): void {
           () => this.#ui?.update(bridge.state),
           model,
           openFamily(config.family, () => this.#hass, signal, () => this.#notify('Couldn’t save a change in Family.')),
+          config.storeys,
         );
       } catch (error) {
         if (signal.aborted) return;
